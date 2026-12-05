@@ -25,8 +25,8 @@ The workstation coordinates five distinct provider tiers, routing tasks based on
 
 | Provider Tier | Models Available | Purpose and Cost Classification |
 | :--- | :--- | :--- |
-| **Antigravity A1 / A2** | Gemini 3.8 Flash | **Unmetered workhorse.** Used for routine code changes, test authoring, lint wrappers, inventory tasks, and first-round reviews. |
-| **Antigravity A3 / A4** | Hydrogen, Neon | **Metered frontier models.** Reserved for high-risk reviews, deep architectural audits, and cryptographic or complex security logic. |
+| **Antigravity A1 / A2** | Hydrogen | Balance routine engineering and review work across both eligible accounts. |
+| **Antigravity A3 / A4** | Neon and other eligible models | Balance frontier work across both accounts. Use eligible capacity for spillover when A1 and A2 are exhausted. |
 | **OpenAI / Codex** | Sol 6.2, Terra, Luna | **Standard code and refactoring.** Sol 6.2 Medium is used for standard reviews; Terra and Luna handle batch edits and bounded background tasks. |
 | **Anthropic / Claude** | Opus 5.5, Sonnet 5.5 | **System evolution and architecture.** Used for deep codebase refactoring, architectural planning, and complex system debugging. |
 | **OpenCode Public** | OpenCode Free Tier | **Exploratory tasks.** Used as a fallback tier for non-critical, rate-tolerant background work. |
