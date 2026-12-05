@@ -2,6 +2,8 @@
 
 A public reference for the multi-provider coding architecture and agent orchestration system I use to build, verify, and ship production software. It documents my complete skillset organization, multi-model coordination in T3 Code, token governance policies, and deterministic release pipelines.
 
+The workstation restore bundle lives in a separate private repository. It versions the bootstrap, pinned tools and skills, provider wiring, and local Git guard. The public repository contains the architecture and reference checks. A restore uses the target PC's own provider logins, repository access and native hook trust.
+
 ```
                               +---------------------------------------+
                               |         User Task Intake & Scope      |
@@ -49,7 +51,8 @@ A public reference for the multi-provider coding architecture and agent orchestr
 ## System Pillars
 
 ### 1. [The Skillset Architecture](docs/skillset-architecture.md)
-The system operates on a curated library of **543 modular engineering skills** (with **87 core discoverable skills** projected into provider startup menus). Skills load dynamically based on trigger cues rather than bloating static system prompts:
+The system operates on a curated library of engineering skills. The private restore manifest records the pinned inventory and core provider discovery menu. Skills load dynamically when a task calls for them.
+
 - **Frontend & Design Systems:** Design token programmatic parity, 4-state component architecture (Default, Loading Skeleton, Empty, Error), strict null safety, and responsive geometry across mobile, tablet, and desktop breakpoints.
 - **Backend Architecture & Data Governance:** Strict Decimal arithmetic for financial metrics and monetary values, presentation separation, and upstream data source masking.
 - **Database & Cloud Infrastructure:** Schema contracts, optimistic concurrency control, edge runtimes (Cloudflare Workers, Durable Objects, Queues), and query optimization.
@@ -64,7 +67,7 @@ T3 Code acts as the central workstation orchestrator, coordinating models across
   - **OpenAI / Codex (Sol, Terra, Luna):** Standard code generation, structural refactoring, and medium-reasoning reviews.
   - **Anthropic / Claude (Opus 5.5, Sonnet 5.5):** System-level architectural design and codebase evolution.
 - **Token & Quota Governance:**
-  - **Reasoning Effort Tiering:** Routine tasks and reviews cap reasoning effort at `medium`, reserving `high` and `xhigh` strictly for high-risk blast radius.
+  - **Reasoning Effort Tiering:** Choose effort by task and honor model-family minimums. Luna starts at `xhigh` and Terra starts at `medium`.
   - **Bounded Concurrency:** Concurrency is capped at 1 to 2 active orchestrators simultaneously to prevent account-wide 429 rate limit lockouts and machine resource exhaustion.
   - **Lean Briefs:** Child agents receive only `git diff --stat`, scoped diffs, target paths, and explicit acceptance criteria.
 

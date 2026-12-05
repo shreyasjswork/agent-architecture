@@ -30,6 +30,18 @@ Before any review task is spawned:
    - Incremental build verification.
 2. If any deterministic check fails, review dispatch is immediately aborted. The author must fix the regression locally first. Model tokens are never spent reviewing code with broken builds or failing tests.
 
+### Commit identity and attribution
+
+Enroll the repository in the Git identity guard for its account before creating local commits. The pre-commit check reads Git's effective author and committer, including command-line and environment overrides. The message checks reject AI co-author trailers and generated-by credits and preserve human credits. Existing repository hooks still run.
+
+Hook enrollment is local to the resolved hooks directory. Verify linked worktrees that use a custom hook path. Enroll new clones and recheck generated hooks after tools such as Husky recreate them. The Git account used to push is authenticated separately from the identity recorded in a commit.
+
+### Test evidence
+
+For a regression, show that the correct behavior passes and that a broken implementation fails at the intended assertion. Derive expected results from the requirement or an independent fixture. For browser flows, exercise the real action and verify its outcome, including persisted state where relevant.
+
+For high-risk code, run a scoped mutation check where the repository has a configured runner such as Stryker. Report the tested files, killed mutants, survivors and uncovered mutants. A targeted failing control can establish that a specific defect is caught when no runner is configured. Its result applies only to that defect. Report lint, type checking and builds as separate checks.
+
 ## 3. Blind Independent Review
 
 When pre-flight checks pass:

@@ -45,7 +45,7 @@ The workstation caps active task orchestrators at **1 to 2 simultaneous threads*
 ### 2. Reasoning Effort Tiering
 Hidden reasoning and thinking tokens generate significant output volume. The workstation enforces:
 - `medium` reasoning effort for routine code implementation, bug fixes, and standard code reviews.
-- `high` or `xhigh` reasoning effort strictly reserved for High-risk blast radius tasks (authentication, credential management, financial calculations, migrations, and security policies).
+- High-risk tasks, such as authentication, financial calculations and migrations, use stronger reasoning. For every task, apply the model-family minimum before the task tier.
 
 ### 3. Reviewer Roster Tiering
 Rather than running fixed panels of expensive frontier models for every change:
@@ -59,3 +59,6 @@ Before any LLM reviewer is dispatched, local automated checks (`test`, `lint`, `
 
 ### 5. Lean Review Briefs
 Prompts sent to child workers and reviewers must contain only `git diff --stat`, the scoped diff, target file paths, and explicit acceptance criteria. Pasting full conversation transcripts, multi-megabyte terminal logs, or duplicated policy files into prompts is strictly prohibited.
+## Minimum reasoning effort
+
+Every agent launch uses an explicit effort when selecting a Luna or Terra model. Luna requires `xhigh` or higher and Terra requires `medium` or higher. Creative research follows the work's substantive research or design tier. If the live catalog cannot meet the floor, the route is unavailable.
