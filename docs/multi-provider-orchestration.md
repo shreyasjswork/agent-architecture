@@ -49,9 +49,9 @@ Hidden reasoning and thinking tokens generate significant output volume. The wor
 
 ### 3. Reviewer Roster Tiering
 Rather than running fixed panels of expensive frontier models for every change:
-- **Low-Risk:** 1 reviewer only, routed to unmetered Gemini A1/A2 or free tier (zero paid Sol draw).
-- **Medium-Risk:** 1 unmetered reviewer + 1 standard reviewer (Sol at `medium` reasoning, or A3/A4 Neon/Hydrogen for deep critique).
-- **High-Risk:** 1 to 2 rounds pairing frontier models (Sol 6.2 or A3/A4 Neon/Hydrogen) with Gemini A1/A2.
+- **Low risk:** Scoped deterministic checks and an author audit.
+- **Medium risk:** One independent review at the standard tier.
+- **High risk:** One or two frontier review rounds. Start a fresh reviewer for a required second round after the first round's findings have been addressed.
 - **Strict Early Exit:** A clean first round ends review immediately. Round 2 is never dispatched just because budget permits.
 
 ### 4. Deterministic Pre-Flight Gate

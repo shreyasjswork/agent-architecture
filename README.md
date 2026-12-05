@@ -62,8 +62,8 @@ The system operates on a curated library of engineering skills. The private rest
 T3 Code acts as the central workstation orchestrator, coordinating models across providers based on capability, cost class, and rate-limit boundaries:
 - **Task-Bounded Thread Lifecycles:** Threads are retired at milestone boundaries. Long-lived threads accumulate hundreds of thousands of tokens, causing models to repeatedly cycle through 450K-token compaction loops and re-send massive context per turn. Retiring threads upon task completion and starting clean threads (`t3_thread_launch`) yields a 10x to 15x reduction in token throughput.
 - **Provider Matrix:**
-  - **Antigravity A1 / A2 (Gemini 3.8 Flash):** Unmetered workhorse for routine code edits, test suites, formatting, and initial review passes.
-  - **Antigravity A3 / A4 (Hydrogen, Neon):** Metered frontier reasoning models for high-risk reviews, deep architectural audits, and cryptographic logic.
+  - **Antigravity A1 / A2:** Balance eligible Hydrogen work across both accounts.
+  - **Antigravity A3 / A4:** Balance Neon and other eligible frontier work across both accounts. Use eligible capacity when A1 and A2 are exhausted.
   - **OpenAI / Codex (Sol, Terra, Luna):** Standard code generation, structural refactoring, and medium-reasoning reviews.
   - **Anthropic / Claude (Opus 5.5, Sonnet 5.5):** System-level architectural design and codebase evolution.
 - **Token & Quota Governance:**
@@ -75,9 +75,9 @@ T3 Code acts as the central workstation orchestrator, coordinating models across
 All changes that produce deliverables pass through a formal verification pipeline:
 - **Deterministic Pre-Flight Gate:** Local automated checks (`test`, `lint`, `typecheck`, `build`) must pass before an LLM reviewer is dispatched, preventing token waste on broken code.
 - **Blast-Radius Risk Tiers:**
-  - **Low:** 1 round only, unmetered Gemini A1/A2 or free tier (zero paid Sol draw).
-  - **Medium:** 1 to 2 rounds, unmetered Gemini + standard reviewer at `medium` reasoning.
-  - **High:** 1 to 2 rounds, frontier Sol 6.2 or Antigravity A3/A4 (Neon/Hydrogen) paired with Gemini A1/A2.
+  - **Low:** Scoped deterministic checks and an author audit.
+  - **Medium:** One independent review at the appropriate tier.
+  - **High:** One or two frontier review rounds. A required second round uses a fresh reviewer on the corrected revision.
 - **Blind Independent Review:** Reviewers inspect frozen commit hashes and requirements without author defenses.
 - **Reconciliation Ledger & Cap:** Every finding is fixed or refuted with evidence. Review is capped at at most 2 rounds, with immediate early exit when round 1 passes cleanly. Disagreements at the cap escalate to a human engineer.
 - **Release Receipt:** Generates a cryptographic release receipt (`release.json`) bound to the exact commit SHA before merging.

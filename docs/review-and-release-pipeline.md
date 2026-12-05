@@ -7,7 +7,7 @@ This document details the quality assurance, independent code review, and releas
 1. **Blast Radius Sets the Bar:** Review depth and model allocation scale with the change's blast radius, not author preference.
 2. **Deterministic Checks Before Models:** Deterministic command-line tests and linting gate changes before any model reviewer is dispatched.
 3. **Independent Discovery:** Initial code review is conducted blind. Reviewers evaluate the frozen commit diff and requirements without author defenses or prior analysis.
-4. **Finite Review Budget:** At least 1 and at most 2 reviewer-rounds per work item. Round 1 clean pass ends review immediately.
+4. **Finite Review Budget:** The risk tier sets the review count. A clean first round ends review unless a second round was required.
 5. **Verifiable Audit Receipts:** Code does not merge without a cryptographically verifiable release receipt bound to the frozen commit hash.
 
 ## 1. Blast Radius Risk Tiers
@@ -16,9 +16,9 @@ The change sets the risk tier, determining model selection and review rounds:
 
 | Risk Tier | Scope and Examples | Model Allocation and Rounds |
 | :--- | :--- | :--- |
-| **Low** | Documentation, copy, isolated unit tests, formatting, internal flags, small non-breaking fixes. | **1 round only.** Routed to unmetered Gemini A1/A2 or free tier. Zero paid model draw. |
-| **Medium** | Standard feature implementation, shared components, presentation layer, API consumers. | **1 to 2 rounds.** Unmetered Gemini A1/A2 paired with a standard reviewer (Sol at `medium` reasoning, or A3/A4 Neon/Hydrogen). |
-| **High** | Auth, security guards, credentials, payments, database migrations, schema contracts, financial calculations, diffs over 1,000 lines. | **1 to 2 rounds.** Frontier models (Sol 6.2 High, or Antigravity A3/A4 Neon/Hydrogen) paired with Gemini A1/A2. |
+| **Low** | Documentation, copy, isolated unit tests, formatting, internal flags, small non-breaking fixes. | Scoped deterministic checks and an author audit. |
+| **Medium** | Standard feature implementation, shared components, presentation layer, API consumers. | One independent review at the standard tier. |
+| **High** | Auth, security guards, credentials, payments, database migrations, schema contracts, and financial calculations. | One or two independent frontier review rounds. |
 
 ## 2. The Deterministic Pre-Flight Gate
 
@@ -65,7 +65,7 @@ An item cannot merge or release while an Important bug or security vulnerability
 ## 5. Fix Verification and Early Exit
 
 - **Early Exit:** If Round 1 produces an approval with no Important findings, the review pipeline concludes immediately.
-- **Round 2 (Fix Verification):** If fixes were required, the original reviewer re-inspects only the fix diff. The reviewer verifies that the finding is resolved and that no regressions were introduced.
+- **Round 2:** When required, start a fresh reviewer after addressing first-round findings. Share the corrected revision and the original requirements. The second reviewer assesses the corrected candidate independently.
 - **Strict Cap at Round 2:** If disagreements remain after Round 2, the process halts. The author marks the item blocked and escalates to a human engineer with the reconciliation ledger. Nested review loops and fourth-round attempts are strictly prohibited.
 
 ## 6. The Release Boundary and Receipt Verification

@@ -10,13 +10,13 @@ flowchart TD
         CONCURRENCY -->|"Queue"| QUEUE["Request Ledger / Task Queue"]
         CONCURRENCY -->|"Execute"| ROUTE["Skillset and Model Routing"]
         
-        SKILLS["Skillset Library\n(543 Skills, 87 Core Discoverable)"] -.-> ROUTE
+        SKILLS["Pinned Skill Library and Core Discovery"] -.-> ROUTE
         
         ROUTE --> PROVIDERS{"Provider Allocation"}
-        PROVIDERS -->|"Unmetered Routine"| GEMINI["Google Antigravity A1 / A2\n(Gemini 3.8 Flash, Medium Reasoning)"]
-        PROVIDERS -->|"Standard Code"| CODEX["OpenAI / Codex\n(Sol / Terra / Luna, Medium Reasoning)"]
+        PROVIDERS -->|"Routine Hydrogen"| GEMINI["Antigravity A1 / A2\nBalance eligible accounts"]
+        PROVIDERS -->|"Standard Code"| CODEX["OpenAI / Codex\nLuna xhigh minimum, Terra medium minimum"]
         PROVIDERS -->|"Architecture"| CLAUDE["Anthropic / Claude\n(Opus / Sonnet 5.5)"]
-        PROVIDERS -->|"Frontier High-Risk"| FRONTIER["Antigravity A3 / A4\n(Neon / Hydrogen) or Sol 6.2 High"]
+        PROVIDERS -->|"Frontier and Antigravity Spillover"| FRONTIER["Antigravity A3 / A4\nBalance eligible accounts, including Neon"]
     end
 
     subgraph IMPLEMENTATION["3. Implementation and Pre-Flight Gate"]
@@ -32,12 +32,12 @@ flowchart TD
         FREEZE --> HEADLESS["Enforced Headless Playwright Runner\n(Zero Focus-Stealing Windows)"]
         HEADLESS --> REVIEW_ROSTER{"Blast-Radius Risk Tier"}
         
-        REVIEW_ROSTER -->|"Low (Docs, Copy, Small Fixes)"| REV_LOW["1 Round: Unmetered Gemini A1 / A2\n(Zero Paid Sol Draw)"]
-        REVIEW_ROSTER -->|"Medium (Shared UI, API)"| REV_MED["1 to 2 Rounds: Unmetered Gemini +\nStandard Reviewer at Medium Reasoning"]
-        REVIEW_ROSTER -->|"High (Auth, Schema, Security)"| REV_HIGH["1 to 2 Rounds: Frontier Sol 6.2 or\nA3 / A4 Neon / Hydrogen + Gemini"]
+        REVIEW_ROSTER -->|"Low (Docs, Copy, Small Fixes)"| REV_LOW["Author audit and scoped checks"]
+        REVIEW_ROSTER -->|"Medium (Shared UI, API)"| REV_MED["One independent review"]
+        REVIEW_ROSTER -->|"High (Auth, Schema, Security)"| REV_HIGH["One or two frontier review rounds"]
         
-        REV_LOW --> BLIND["Blind Review Audit\n(Diff Snapshot, Criteria, Lens)"]
-        REV_MED --> BLIND
+        REV_LOW --> PASS
+        REV_MED --> BLIND["Blind Review Audit\n(Diff Snapshot, Criteria, Lens)"]
         REV_HIGH --> BLIND
         
         BLIND --> RECONCILE{"Reconciliation Ledger\n(Clean Verdict or Open Issues)"}
