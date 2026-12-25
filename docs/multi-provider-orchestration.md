@@ -45,7 +45,7 @@ Running many orchestrators simultaneously causes cascading fan-out, HTTP 429 rat
   - **Routine worker pool:** `medium` for scoped edits, `high` for complex work, reviews, and automations, `xhigh` for exceptional cases.
   - **Frontier reviewers:** `high` to `xhigh`.
   - **Free fallback models:** highest supported reasoning option in the live catalog.
-- Read-only quota checks govern gating; agents never reset quotas or redeem credits. A single quota supervisor enforces account floors.
+- Read-only quota checks govern gating; agents never reset quotas or redeem credits. The bundled [`usage-floor/`](../usage-floor/README.md) supervisor is the single quota gate enforcing account reserves, parking active runs during grace windows, and resuming them at reset.
 
 ### 3. Reviewer Roster Tiering and Early Exit
 - **Low Risk (Fast Path):** Scoped deterministic checks and author audit; zero LLM review rounds.

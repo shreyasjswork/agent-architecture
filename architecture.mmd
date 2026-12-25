@@ -12,6 +12,7 @@ flowchart TD
         CONCURRENCY -->|"Execute"| ROUTE["Skillset and Model Routing"]
 
         SKILLS["183 Pinned Skills\n(52 Core / 131 On-Demand)"] -.-> ROUTE
+        QUOTA["Usage Floor Supervisor\n(Included in usage-floor/)"] -.-> ROUTE
 
         ROUTE --> PROVIDERS{"Role-Based Pool Allocation"}
         PROVIDERS -->|"Routine, Low Review & Automations"| WORKERS["Routine Worker Pool\n(Balanced Across Worker Accounts)"]

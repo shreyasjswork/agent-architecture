@@ -90,16 +90,22 @@ All changes that produce deliverables pass through a formal verification pipelin
 
 Open [the architecture diagram](architecture.mmd) to view the complete Mermaid flowchart detailing task intake, orchestration, verification, review, and release.
 
-## Running the Release Checker
+## Running the Release Checker & Usage Floor
 
-The repository includes a reference checker that validates release candidate commits against task scope and reviewer approvals:
+The repository includes two runnable tools:
+- **Release Checker** (`scripts/check_release.py`): validates release candidate commits against task scope and reviewer approvals.
+- **Usage Floor** ([`usage-floor/`](usage-floor/README.md)): MIT-licensed quota supervisor that keeps a reserve on each AI subscription plan, parks agents before exhaustion, and resumes them after window reset.
 
 ```bash
 # Verify release candidate against receipt
 python scripts/check_release.py PATH_TO_WORKTREE PATH_TO_RECEIPT
 
-# Run checker test suite
+# Run release checker tests
 python -m unittest discover -s tests
+
+# Install and test Usage Floor (included in this repo)
+pip install -e ./usage-floor
+pytest usage-floor/tests
 ```
 
 ## Repository Structure
@@ -115,6 +121,7 @@ python -m unittest discover -s tests
 │   └── release.json                  # Sample verifiable release receipt
 ├── scripts/
 │   └── check_release.py              # Reference release boundary verification script
-└── tests/
-    └── test_check_release.py         # Unit tests for the release verification script
+├── tests/
+│   └── test_check_release.py         # Unit tests for the release verification script
+└── usage-floor/                      # Quota reserve supervisor package (src/, tests/, README)
 ```
