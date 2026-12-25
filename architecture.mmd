@@ -12,14 +12,22 @@ flowchart TD
         CONCURRENCY -->|"Execute"| ROUTE["Skillset and Model Routing"]
 
         SKILLS["183 Pinned Skills\n(52 Core / 131 On-Demand)"] -.-> ROUTE
-        QUOTA["Usage Floor Supervisor\n(Included in usage-floor/)"] -.-> ROUTE
-
         ROUTE --> PROVIDERS{"Role-Based Pool Allocation"}
         PROVIDERS -->|"Routine, Low Review & Automations"| WORKERS["Routine Worker Pool\n(Balanced Across Worker Accounts)"]
         PROVIDERS -->|"Standard Code & Refactoring"| STANDARD["Standard Coding Pool\n(Quota-Aware; Reasoning Floors Enforced)"]
         PROVIDERS -->|"Architecture (When Enabled)"| ARCH["Architecture Pool\n(Optional Deep-Reasoning Tier)"]
         PROVIDERS -->|"Rate-Tolerant Background"| FREE["Public Free Fallback Pool\n(1 Active Run Global Slot)"]
         PROVIDERS -->|"Frontier Review Only"| FRONTIER["Dedicated Frontier Review Pool\n(Review-Only Accounts)"]
+    end
+
+    subgraph QUOTA_GUARD["2b. Usage Floor Quota Supervisor (usage-floor/)"]
+        UF_CHECK["Poll Plan Windows & Reserves"] --> UF_GATE{"Below Configured Floor?"}
+        UF_GATE -->|"No: Eligible"| ROUTE
+        UF_GATE -->|"Yes: Warn Active Runs"| UF_GRACE["Grace Period\n(Save Work & Checkpoint)"]
+        UF_GRACE --> UF_PARK["Park Run Until Reset"]
+        UF_PARK --> UF_RESET{"Window Reset?"}
+        UF_RESET -->|"No"| UF_PARK
+        UF_RESET -->|"Yes: Resume Parked Runs"| ORCH
     end
 
     subgraph IMPLEMENTATION["3. Implementation and Pre-Flight Gate"]
