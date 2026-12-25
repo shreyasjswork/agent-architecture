@@ -1,86 +1,75 @@
 # Review and Release Pipeline
 
-This document details the quality assurance, independent code review, and release verification pipeline that governs all production changes.
+This document details the quality assurance, anti-overwrite UI safeguards, independent code review, and release verification pipeline that governs production changes.
 
 ## Core Principles
 
-1. **Blast Radius Sets the Bar:** Review depth and model allocation scale with the change's blast radius, not author preference.
-2. **Deterministic Checks Before Models:** Deterministic command-line tests and linting gate changes before any model reviewer is dispatched.
-3. **Independent Discovery:** Initial code review is conducted blind. Reviewers evaluate the frozen commit diff and requirements without author defenses or prior analysis.
-4. **Finite Review Budget:** The risk tier sets the review count. A clean first round ends review unless a second round was required.
-5. **Verifiable Audit Receipts:** Code does not merge without a cryptographically verifiable release receipt bound to the frozen commit hash.
+1. **Blast Radius Sets the Bar:** Risk category is evaluated first; size can only raise a tier, never lower it.
+2. **Deterministic Checks Before Models:** Tests, lint, type checks, and builds gate changes before any model reviewer runs.
+3. **Prior Intent Before Edits:** Approved UI, layout, and copy rules must be checked before editing and preserved across refactors and merges.
+4. **Independent Discovery:** Initial code review is conducted blind against the frozen commit diff and requirements.
+5. **Finite Review Budget:** Clean first rounds exit immediately; review caps at 2 rounds.
+6. **Verifiable Audit Receipts:** Code merges with a verifiable release receipt bound to the frozen commit hash.
 
-## 1. Blast Radius Risk Tiers
+## 1. Blast-Radius Risk Tiers
 
-The change sets the risk tier, determining model selection and review rounds:
-
-| Risk Tier | Scope and Examples | Model Allocation and Rounds |
+| Risk Tier | Qualifying Criteria | Execution and Review Rules |
 | :--- | :--- | :--- |
-| **Low** | Documentation, copy, isolated unit tests, formatting, internal flags, small non-breaking fixes. | Scoped deterministic checks and an author audit. |
-| **Medium** | Standard feature implementation, shared components, presentation layer, API consumers. | One independent review at the standard tier. |
-| **High** | Auth, security guards, credentials, payments, database migrations, schema contracts, and financial calculations. | One or two independent frontier review rounds. |
+| **Low (Fast Path)** | Non-critical fixes, UI/copy, or single endpoint edits; **`<= 50` lines AND `<= 2` files**, no High-risk category. | One owner, scoped deterministic checks, zero independent review rounds. Rendered check if visible. |
+| **Medium** | Ordinary product features, shared components, API consumers; `> 50` lines or `> 2` files (up to 500 lines). | Targeted tests and 1 independent review (or authorized frontier self-verification). |
+| **High** | Auth, credentials, payments, schema migrations, CI, security, financial math, disclosure copy, cross-service contracts, or `> 500` lines (`> 1,000` must split). | Full pipeline, full regression suites, and 1–2 serial blind frontier review rounds. |
 
-## 2. The Deterministic Pre-Flight Gate
+**Routine Documentation Override:** Changes to agent rules, workflows, templates, decision logs, or documentation use owner-run scoped checks; a reviewer subagent runs only when explicitly requested.
+
+**Design Review Timing:** For UI and design work, formal review starts only after the user confirms iteration is complete and asks to prepare for freezing.
+
+## 2. Prior-Intent and Anti-Overwrite UI Gate
+
+To prevent refactors, merges, or symptom patches from silently reverting intentional user-approved design decisions:
+
+1. **Inspect Prior Intent First:** Before editing UI, styles, spacing, responsive CSS, or authored copy, inspect `git log -n 5 -p -- <file>`, design preferences, and the product decision log. Capture baseline screenshots before editing.
+2. **Separate Visual Changes:** Never bundle unapproved visual, layout, or copy edits into non-visual, data, or refactor PRs. If a fix conflicts with an approved layout or rule, surface the trade-off and ask first.
+3. **Lock Approved Behavior in Tests:** During refactors, unification, and merges, audit changed or removed CSS rules and assertions against prior decisions so integration commits cannot lock in regressed defaults.
+4. **Paired Browser Evidence & Sign-Off:** Every visual, spacing, layout, or copy change requires paired before-and-after headless browser screenshots using identical data, states, and affected desktop/mobile viewports, plus explicit user sign-off before publication or merge.
+5. **UI Craft Rules:**
+   - **Title Case:** Authored UI headings, navigation, labels, buttons, tooltips, validation, and status messages use Title Case (never faked via CSS); body copy and chat stay sentence case.
+   - **4-State Interactive Previews:** Verify Loading, Populated, Empty, and Error via an opt-in local preview toggle (kept out of production).
+   - **Color-Blind Status Cues:** Never encode status solely by color; pair with a distinct shape, icon, or break.
+   - **Single-Edge Borders & Rounded Corners:** Keep single-edge borders square; when rounding a container that had a side accent border, remove that side border and use primary text color (or a full outline/fill).
+
+## 3. The Deterministic Pre-Flight Gate
 
 Before any review task is spawned:
-1. The author runs local automated verification:
-   - Unit and integration test suites.
-   - Linter and style checks.
-   - Static type checking (`tsc` or `mypy`).
-   - Incremental build verification.
-2. If any deterministic check fails, review dispatch is immediately aborted. The author must fix the regression locally first. Model tokens are never spent reviewing code with broken builds or failing tests.
+1. Run local automated verification: unit/integration tests, linter and style checks, static type checking, and incremental build.
+2. If any deterministic check fails, review dispatch aborts immediately until fixed locally.
 
-### Commit identity and attribution
+### Commit Identity and Attribution
 
-Enroll the repository in the Git identity guard for its account before creating local commits. The pre-commit check reads Git's effective author and committer, including command-line and environment overrides. The message checks reject AI co-author trailers and generated-by credits and preserve human credits. Existing repository hooks still run.
+Repositories enroll in a local Git identity guard before commits. Pre-commit checks validate effective author and committer (including environment overrides) and reject AI co-author trailers or generated-by credits while preserving human credits.
 
-Hook enrollment is local to the resolved hooks directory. Verify linked worktrees that use a custom hook path. Enroll new clones and recheck generated hooks after tools such as Husky recreate them. The Git account used to push is authenticated separately from the identity recorded in a commit.
+### Test Evidence
 
-### Test evidence
+For regressions, prove the correct behavior passes and a broken implementation fails at the intended assertion. Derive expected values from requirements or independent fixtures. For browser flows, exercise the real action and verify its rendered/persisted outcome. High-risk code uses scoped mutation checks where configured.
 
-For a regression, show that the correct behavior passes and that a broken implementation fails at the intended assertion. Derive expected results from the requirement or an independent fixture. For browser flows, exercise the real action and verify its outcome, including persisted state where relevant.
+## 4. Blind Independent Review and Reconciliation
 
-For high-risk code, run a scoped mutation check where the repository has a configured runner such as Stryker. Report the tested files, killed mutants, survivors and uncovered mutants. A targeted failing control can establish that a specific defect is caught when no runner is configured. Its result applies only to that defect. Report lint, type checking and builds as separate checks.
+1. **Freeze the Candidate:** Commit on the feature branch for a stable SHA.
+2. **Lean Brief Dispatch:** Send only the frozen Git range, `git diff --stat`, scoped diff, specialist lens, and acceptance criteria. Reviewers note that zero findings (`No blocking issues`) is a valid verdict.
+3. **Reconciliation Ledger:** Every finding is **Accepted** (fixed and re-tested), **Rejected with Evidence**, or marked **Pre-existing** (documented, non-blocking if out of scope).
+4. **Early Exit & Round 2 Cap:** Clean Round 1 exits immediately. A required Round 2 runs fresh with zero context from Round 1 against the post-Fix-1 candidate. Disagreements after Round 2 escalate to a human engineer.
 
-## 3. Blind Independent Review
+## 5. Release Boundary and Receipt Verification
 
-When pre-flight checks pass:
-1. **Freeze the Candidate:** The change is committed on the feature branch, producing a stable Git commit hash.
-2. **Lean Brief Dispatch:** The reviewer is given only the frozen Git range, `git diff --stat`, the scoped diff, and explicit acceptance criteria.
-3. **Discovery Independence:** Reviewers run independent code audits, AST inspections, and headless browser checks. The reviewer delivers a structured findings report containing:
-   - Finding IDs.
-   - Severity tags (Important, Nit, Pre-existing).
-   - Exact source locations and reproduction steps.
-   - Actual versus expected behavior.
+1. Record the candidate commit SHA, author/reviewer identities, and check outcomes in `release.json`.
+2. Run `scripts/check_release.py` to confirm scope containment, no leaked files/secrets, and reviewer approval matching the exact commit SHA.
+3. Merge, verify remote parity, deliver a concise executive summary in chat (no one-off log files or unrequested markdown reports), and retire the task-bounded thread.
 
-## 4. Parent Triage and the Reconciliation Ledger
+## 6. Rebase Review Inheritance (Zero-Token Rebasing)
 
-The author adjudicates every finding in a formal reconciliation ledger:
-- **Accepted:** The author implements the fix, re-runs local tests, and commits a fix revision.
-- **Rejected with Evidence:** The author provides code or specification evidence proving the finding is invalid or unreachable.
-- **Pre-existing:** Pre-existing bugs not introduced by the change are documented but do not block the current release unless within scope.
+1. **Clean Rebase (`git range-diff` Empty):** Mathematically identical changes require zero model review; pass local tests and release.
+2. **Disjoint Files:** If upstream commits touched completely disjoint files, local tests confirm integration with zero model tokens.
+3. **Conflict-Only Delta Review:** Review only the isolated conflict-resolution delta with a lean brief rather than re-reviewing the entire PR.
 
-An item cannot merge or release while an Important bug or security vulnerability remains open.
+## 7. Daily Health and Maintenance Loop
 
-## 5. Fix Verification and Early Exit
-
-- **Early Exit:** If Round 1 produces an approval with no Important findings, the review pipeline concludes immediately.
-- **Round 2:** When required, start a fresh reviewer after addressing first-round findings. Share the corrected revision and the original requirements. The second reviewer assesses the corrected candidate independently.
-- **Strict Cap at Round 2:** If disagreements remain after Round 2, the process halts. The author marks the item blocked and escalates to a human engineer with the reconciliation ledger. Nested review loops and fourth-round attempts are strictly prohibited.
-
-## 6. The Release Boundary and Receipt Verification
-
-Before merging or publishing:
-1. A release receipt (`release.json`) records the exact candidate commit hash, author identity, reviewer identity, and check outcomes.
-2. The reference checker (`scripts/check_release.py`) verifies:
-   - The frozen Git range matches the authorized scope paths.
-   - No unauthorized files or secrets leaked into the diff.
-   - The reviewer approved the exact commit hash being released.
-3. Once verified, the candidate commit merges into the base branch, and the task-bounded thread is cleanly retired.
-
-## 7. Rebase Review Inheritance (Zero-Token Rebasing)
-
-When an approved branch is rebased onto `dev` or `main` after other PRs have landed:
-1. **Clean Rebase (`git range-diff` = 0 Tokens):** Run `git range-diff <old-approved-sha>...<new-rebased-sha>`. If `range-diff` is empty, the code changes are mathematically identical to what was approved. Zero model review is needed. Local deterministic tests (`test`, `build`) confirm integration; if passing, release immediately.
-2. **Disjoint Files (0 Tokens):** If other merged PRs touched files completely disjoint from the feature branch, the local test suite pass confirms zero regression. Approval inherits automatically with zero model tokens.
-3. **Conflict-Only Delta Review:** If a rebase encounters merge conflicts, review only the conflict resolution delta, never the entire PR. A single unmetered reviewer (Gemini A1) inspects the isolated conflict delta with a lean brief, reducing review cost from 50,000 tokens to under 1,000 tokens.
+A scheduled non-model health job runs daily checks covering rule lint, skill pin verification, outcome trends, provider wiring, storage janitor pruning (idle caches and loose logs older than 7 days), and the separate private workstation backup. Periodic architecture review audits changed conversation deltas read-only, tracks verified escaped defects and confirmed repeats, and applies scoped rule improvements without editing product repositories or launching test agents.

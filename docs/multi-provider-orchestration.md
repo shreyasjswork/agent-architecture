@@ -1,64 +1,65 @@
-# Multi-Provider Orchestration and T3 Code Integration
+# Multi-Provider Orchestration
 
-This document outlines the orchestration framework, provider allocation model, and sustainable token governance mechanisms implemented across the engineering workstation.
+This document outlines the orchestration framework, role-based provider allocation model, live operations discipline, and sustainable token governance across the engineering workstation.
 
-## The T3 Code Orchestration Layer
+## The Orchestration Layer
 
-T3 Code serves as the central workstation orchestrator. It manages workspace environments, tool execution brokers, and agent thread lifecycles across multiple AI providers.
+A workstation coordinator manages workspace environments, tool execution brokers, and agent thread lifecycles across multiple AI providers.
 
 ### 1. Task-Bounded Thread Lifecycle
-A critical optimization in multi-agent systems is managing context expansion:
-- **The Problem:** Long-lived threads that run dozens of turns accumulate tool outputs, command results, and code diffs. Within 10 to 15 turns, thread context can reach 350K to 450K tokens. When a model compacts, the summary briefly drops to ~25K tokens, but active engineering turns rapidly rebuild the context back to 400K+ tokens. Re-sending 400K tokens per turn quickly burns through provider 5-hour rolling rate limits and token quotas.
-- **The Solution:** Bounding thread lifetimes to discrete tasks or milestones. When a feature or work item completes, the orchestrator records a concise, durable handoff artifact and starts a fresh top-level thread (`t3_thread_launch`). A fresh thread starts at 15K to 30K tokens and finishes in 10 to 15 turns without ever approaching the 450K threshold, reducing overall token throughput by 10x to 15x.
+- **The Problem:** Long-lived threads accumulate tool outputs, command results, and code diffs. Context grows toward 350K–450K tokens and repeatedly compacts only to rebuild, burning rolling 5-hour quotas on every turn.
+- **The Solution:** Bound thread lifetimes to discrete tasks or milestones. Record a concise handoff and start a fresh thread for the next milestone so turns start lean (15K–30K tokens) instead of dragging hundreds of thousands of tokens of history.
 
 ### 2. Worktree Isolation
-To prevent dirty workspace state and cross-task interference, independent tasks run in isolated Git worktrees (`isolation: 'worktree'`). Changes remain isolated on dedicated feature branches without mutating the primary working tree or affecting concurrent processes.
+Independent tasks run in isolated Git worktrees on dedicated feature branches without mutating the primary working tree or colliding with concurrent work.
 
-### 3. Asynchronous Queuing and Mid-Turn Steering
-T3 Code provides native queue management (`t3_queue`):
-- Non-blocking execution allows completed child outputs and background task notifications to queue without interrupting active turns.
-- Queued deliveries can be promoted to steer running turns (`promote_to_steer`) when relevant, avoiding unnecessary polling loops or idle waits.
+### 3. Asynchronous Queuing and Explicit Mid-Turn Steering
+- Non-blocking execution lets completed child outputs and background notifications queue without polling loops.
+- Messages directed at an **active** run must explicitly use mid-turn steering mode (enforced by hook); automatic delivery is restricted to idle targets and queueing to deliberately deferred work. Unexpectedly queued reports are promoted into the active run rather than duplicated.
 
-## Provider Allocation Matrix
+### 4. Live Task List Tracking
+Multi-step runs keep the native plan/to-do list updated with short Title Case labels before the first substantive action, on every state transition, and at least every 10 minutes during long work (hook-enforced). Before handoff, items reconcile against verified results; unfinished work stays open.
 
-The workstation coordinates five distinct provider tiers, routing tasks based on cost class, capability, and rate-limit boundaries:
+## Role-Based Provider Allocation Matrix
 
-| Provider Tier | Models Available | Purpose and Cost Classification |
+Unpinned work is resolved dynamically from the live provider catalog via an account-balancing router and coordinated by role, capability, and strict account boundaries:
+
+| Pool Role | Model Tier | Purpose and Account Boundary |
 | :--- | :--- | :--- |
-| **Antigravity A1 / A2** | Hydrogen | Balance routine engineering and review work across both eligible accounts. |
-| **Antigravity A3 / A4** | Neon and other eligible models | Balance frontier work across both accounts. Use eligible capacity for spillover when A1 and A2 are exhausted. |
-| **OpenAI / Codex** | Sol 6.2, Terra, Luna | **Standard code and refactoring.** Sol 6.2 Medium is used for standard reviews; Terra and Luna handle batch edits and bounded background tasks. |
-| **Anthropic / Claude** | Opus 5.5, Sonnet 5.5 | **System evolution and architecture.** Used for deep codebase refactoring, architectural planning, and complex system debugging. |
-| **OpenCode Public** | OpenCode Free Tier | **Exploratory tasks.** Used as a fallback tier for non-critical, rate-tolerant background work. |
+| **Routine Worker Pool** | Mid-tier workhorse | Routine engineering, implementation, lower-tier reviews, and active background automations, balanced across dedicated worker accounts. |
+| **Dedicated Frontier Review Pool** | Frontier reviewer | **Independent reviews exclusively.** Separate review-only accounts — never assigned to ordinary implementation, planning, research, retries, or worker spillover. |
+| **Standard Coding Pool** | General coding & refactoring | Standard code generation, refactoring, and scoped engineering. Quota-constrained personal tier is kept clear of routine background automations. |
+| **Architecture Pool** | Deep reasoning (optional) | System-level architectural planning and complex debugging when enabled (kept disabled when relying on active pools). |
+| **Public Free Fallback Pool** | Catalog free-tier models | Rate-tolerant exploratory and background tasks. **Strictly 1 active run total** across all projects and threads, explicitly passing the model's highest supported reasoning option. |
+| **Optional Custom Endpoints** | OpenAI-compatible gateways | Dedicated launcher loads API keys from user environment variables (never written to config files or committed). |
 
 ## Sustainable Token and Quota Governance
 
-To ensure steady productivity without hitting provider rate limits or quota lockouts, the workstation enforces six strict guardrails:
-
 ### 1. Bounded Orchestrator Concurrency (Max 1 to 2 Active Tasks)
-Running 10 or more orchestrator threads simultaneously causes severe cascading fan-out. Each orchestrator spawns sub-agents and reviewers, resulting in 30 to 40 concurrent model processes. This causes:
-- Immediate HTTP 429 rate limit lockouts because all threads share the same account quota pool.
-- Severe local machine thrashing from dozens of spawned Node and tool processes.
-- Git merge and rebase churn when multiple branches land concurrently.
-The workstation caps active task orchestrators at **1 to 2 simultaneous threads**. Additional tasks wait in the request ledger and execute sequentially.
+Running many orchestrators simultaneously causes cascading fan-out, HTTP 429 rate-limit lockouts on shared quota pools, machine thrashing, and merge churn. Active orchestrators are capped at **1 to 2 simultaneous threads**; extra tasks wait in the request ledger.
 
-### 2. Reasoning Effort Tiering
-Hidden reasoning and thinking tokens generate significant output volume. The workstation enforces:
-- `medium` reasoning effort for routine code implementation, bug fixes, and standard code reviews.
-- High-risk tasks, such as authentication, financial calculations and migrations, use stronger reasoning. For every task, apply the model-family minimum before the task tier.
+### 2. Reasoning Effort Tiering and Minimum Floors
+- Select effort by task complexity, honoring each model family's minimum floor before task tier:
+  - **Lightweight worker models:** highest supported effort floor (`xhigh` or equivalent) for reliable scoped output.
+  - **Balanced coding models:** `medium` minimum effort.
+  - **Routine worker pool:** `medium` for scoped edits, `high` for complex work, reviews, and automations, `xhigh` for exceptional cases.
+  - **Frontier reviewers:** `high` to `xhigh`.
+  - **Free fallback models:** highest supported reasoning option in the live catalog.
+- Read-only quota checks govern gating; agents never reset quotas or redeem credits. A single quota supervisor enforces account floors.
 
-### 3. Reviewer Roster Tiering
-Rather than running fixed panels of expensive frontier models for every change:
-- **Low risk:** Scoped deterministic checks and an author audit.
-- **Medium risk:** One independent review at the standard tier.
-- **High risk:** One or two frontier review rounds. Start a fresh reviewer for a required second round after the first round's findings have been addressed.
-- **Strict Early Exit:** A clean first round ends review immediately. Round 2 is never dispatched just because budget permits.
+### 3. Reviewer Roster Tiering and Early Exit
+- **Low Risk (Fast Path):** Scoped deterministic checks and author audit; zero LLM review rounds.
+- **Medium Risk:** One independent review (or authorized frontier self-verification).
+- **High Risk:** One or two serial blind frontier review rounds; Round 2 starts fresh on the post-Fix-1 candidate.
+- **Strict Early Exit:** A clean Round 1 ends review immediately.
 
 ### 4. Deterministic Pre-Flight Gate
-Before any LLM reviewer is dispatched, local automated checks (`test`, `lint`, `typecheck`, `build`) must pass cleanly. If deterministic checks fail, review dispatch is blocked until the author fixes the failure locally, eliminating token waste on broken code.
+Local automated checks (`test`, `lint`, `typecheck`, `build`) must pass before any LLM reviewer is dispatched. Failing checks block review dispatch until fixed locally.
 
-### 5. Lean Review Briefs
-Prompts sent to child workers and reviewers must contain only `git diff --stat`, the scoped diff, target file paths, and explicit acceptance criteria. Pasting full conversation transcripts, multi-megabyte terminal logs, or duplicated policy files into prompts is strictly prohibited.
-## Minimum reasoning effort
+### 5. Lean Review Briefs and Minimal Logging
+- Child workers and reviewers receive only `git diff --stat`, the scoped diff, target paths, and explicit acceptance criteria — never whole transcripts or policy dumps.
+- One-off cleanup logs, per-run log/JSON summaries, and unrequested markdown walkthrough files are banned; outcomes stay in chat and rolling canonical records (health status, decision log, product decision log).
 
-Every agent launch uses an explicit effort when selecting a Luna or Terra model. Luna requires `xhigh` or higher and Terra requires `medium` or higher. Creative research follows the work's substantive research or design tier. If the live catalog cannot meet the floor, the route is unavailable.
+### 6. Preserve Active Runs and Thread Continuity
+- Never spawn a replacement agent to retry a failed assignment; switch model in place (within authorized account boundaries) and resume only unfinished work.
+- Never write provider configuration updates while turns are active in that provider.

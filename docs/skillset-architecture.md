@@ -1,64 +1,60 @@
 # Skillset Architecture
 
-This document describes the organization, discovery mechanism, and execution lifecycle of the agent skillset library powering the multi-provider engineering workstation.
+This document describes the organization, discovery mechanism, and execution lifecycle of the modular agent skillset library.
 
 ## Overview
 
-The skillset library consists of 543 modular engineering skills, with 87 core discoverable skills projected directly into provider startup catalogs. Rather than relying on static prompt instructions or bloated system prompts, skills are organized as modular folders containing instructions, scripts, templates, and reference guides that load on demand when triggered by specific task requirements.
+The canonical library holds **183** pinned modular engineering skills across **7** domain directories, with **52** core discoverable skills projected into provider startup catalogs and **131** on-demand reference skills. Skills load dynamically when a task calls for them rather than inflating always-loaded system prompts.
+
+Modeled startup instructions stay at approximately `37.8–38.9 KB` (`~9.4K–9.7K` tokens) against a `60 KB` budget across every connected provider.
 
 ```text
-W:/DevTools/Shared/agents/skills/
-├── ai-agents/            # Agent SDKs, workflows, and task orchestration
-├── backend/              # API patterns, async processing, service architecture
-├── cloud-devops/         # Cloudflare, container runtimes, infrastructure as code
-├── data-ai/              # Data analysis, schema processing, retrieval systems
-├── database/             # PostgreSQL design, query optimization, migrations
-├── frontend/             # Design systems, React/Astro, state management, UI tokens
-├── mobile/               # Cross-platform and responsive layout standards
-├── security/             # Security audits, dependency analysis, secret management
-└── testing-qa/           # Headless browser testing, unit test fixtures, mock setups
+skills/
+├── ai-agents/            # Agent workflows, skills vetting, and orchestration
+├── backend/              # API patterns, data governance, and backend services
+├── cloud-devops/         # Containers, edge runtimes, and infrastructure
+├── frontend/             # Design systems, UI craft, motion, and responsive layouts
+├── security/             # Security audits, static analysis, and dependency checks
+├── testing-qa/           # Headless browser testing, regression checks, and debugging
+└── workflows/            # Cross-provider procedures (plan, design, review, release)
 ```
 
 ## Domain Specialization
 
 ### 1. Frontend Engineering and Design Systems
-- **Design Token Parity:** Eliminates arbitrary CSS hex codes and magic spacing. All visual values map programmatically to semantic theme variables and design tokens.
-- **4-State Component Pattern:** Every component presenting dynamic data must implement Default, Loading Skeleton, Empty, and Error states.
-- **Responsive Geometry:** Explicit verification across target breakpoints (375px mobile, 768px tablet, 1280px+ desktop) without regression.
-- **Accessibility Compliance:** Semantic HTML landmarks, keyboard navigation traps for overlays, and ARIA state management.
+- **Design Token Parity:** Maps visual values to semantic theme variables and design tokens rather than arbitrary literals.
+- **4-State Interactive Previews:** Dynamic UI previews expose Loading, Populated, Empty, and Error states through an opt-in local preview toggle.
+- **Typography & Casing Discipline:** Authored UI headings, navigation, labels, buttons, tooltips, and status text use Title Case directly (never faked with CSS); body copy and chat use sentence case.
+- **Accessibility & Visual Continuity:** Color-blind-safe status cues (shape, icon, or break alongside color), square single-edge borders, keyboard navigation, and reduced-motion verification.
+- **Shared Report Kits:** Editorial reports, product review hubs, and pre-tracker issue drafts render from approved shared templates rather than ad-hoc HTML shells; designer-facing issue drafts omit raw developer specs unless attributed as unverified notes.
 
 ### 2. Backend Architecture and Data Governance
-- **High-Precision Calculations:** Decimal math is mandatory for monetary values, financial metrics, and exchange rates. Floating point arithmetic is strictly forbidden for calculations.
-- **Presentation Separation:** Frontend code operates strictly as a presentation layer. All aggregation, filtering, and data transformations reside in backend services.
-- **Upstream Data Masking:** Backend proxies strip upstream provider headers, internal identifiers, and third-party metadata before delivering payloads to the client.
+- **High-Precision Calculations:** Decimal math is mandatory for monetary values and financial metrics; floating point arithmetic is forbidden for calculations.
+- **Presentation Separation:** Aggregation, filtering, and transformations live in backend services; frontend stays strictly a presentation layer.
+- **Upstream Data Masking:** Backend proxies strip upstream provider headers, internal identifiers, and third-party metadata before delivering payloads.
 
-### 3. Database Engineering and Storage
-- **Schema Contracts:** Version-controlled migrations with explicit rollback definitions.
-- **Optimistic Concurrency:** Row versioning and conditional writes prevent state corruption during concurrent updates.
-- **Query Optimization:** Explain plan verification, partial indexes for filtered queries, and connection pool sizing.
+### 3. Database Engineering and Cloud Workflows
+- **Schema Contracts & Concurrency:** Version-controlled migrations with rollback paths, optimistic concurrency control, partial indexes, and `EXPLAIN`-verified queries.
+- **Asynchronous Pipelines:** Serverless workers, durable state, and queues with explicit retry policies, backpressure, and dead-letter handling.
 
-### 4. Cloud Infrastructure and Edge Workflows
-- **Edge Runtimes:** Serverless worker orchestration, key-value stores, and durable objects for stateful coordination.
-- **Asynchronous Pipelines:** Producer-consumer queues with explicit retry policies, backpressure management, and dead-letter queues.
-
-### 5. Quality Assurance and Headless Browser Verification
-- **Enforced Headless Automation:** Browser verification runs through an enforced headless Playwright runner (`headless_browser.py`). Routine automated checks never open visible windows or steal operating system window focus.
-- **Deterministic Testing:** Unit, integration, and contract tests gate changes before any review round begins.
+### 4. Quality Assurance and Headless Browser Verification
+- **Enforced Headless Automation:** Browser verification runs through an enforced headless browser runner without visible windows or focus stealing.
+- **Prior-Intent Regression Locks:** Automated checks guard user-approved layouts and behaviors across refactors and merges.
+- **Zero-Sprawl Reporting:** Verification outcomes stay in chat and rolling canonical records; one-off cleanup logs and unrequested markdown walkthrough files are disallowed.
 
 ## Dynamic Discovery and Routing
 
-To prevent prompt bloat and keep context windows compact, skills follow a two-tier projection model:
+To keep startup context compact, skills follow a two-tier projection model:
 
-1. **Core Discoverable Skills (87 Core):**
-   - High-frequency skills indexed in the primary provider configuration (`discovery-core.json`).
-   - Descriptions include explicit trigger cues (such as "Use when asked to...", "Activate for...") that allow language models to match user intent directly from natural-language requests.
-   - Kept under a strict character budget to ensure total startup instructions across all providers remain well within context limits.
+1. **Core Discoverable Skills (52 Core):**
+   - High-frequency skills indexed in a curated allowlist across 14 functional groups (workflow adapters, design craft, motion, design-to-code, frontend, architecture, backend, testing, review/quality, security, delivery, product workflows, response modes, and meta).
+   - Descriptions include explicit trigger cues ("Use when...", "Activate for...") so models select the right skill from natural-language requests.
+   - Provider discovery folders are links or thin adapters pointing to the single canonical library — never duplicate copies.
 
-2. **On-Demand and Deep Reference Skills (456 Skills):**
-   - Specialized procedural skills (e.g., deep performance profiling, specific database migration procedures, cloud security hardening).
-   - Loaded dynamically by workflows or parent orchestrators when a task enters a specific phase.
+2. **On-Demand Reference Skills (131 Specialized):**
+   - Deep procedural skills (such as specialized migrations, security sweeps, or platform integrations) loaded dynamically only when a workflow phase calls for them.
 
-## Skill Frontmatter Contract
+## Skill Frontmatter Contract and Integrity Verification
 
 Each skill maintains a standardized `SKILL.md` document with YAML frontmatter:
 
@@ -69,4 +65,6 @@ description: "Use when creating, modifying, or reviewing user-facing UI componen
 ---
 ```
 
-A deterministic linter (`lint_rules.py`) validates that all skill names match their directory names, descriptions include valid trigger cues, and total menu characters remain within strict context budgets.
+Two deterministic checks guard library integrity:
+- **Rules Linter:** Validates skill-name/folder parity, description trigger cues, duplicate sentences, referenced skill existence, and startup context budgets (`0` errors required).
+- **Content Pin Verifier:** Verifies SHA-256 content pins for all **183** skills (`drift 0`) so unreviewed changes trigger a security re-scan before pins are updated.

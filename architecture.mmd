@@ -1,54 +1,61 @@
 flowchart TD
     subgraph INTAKE["1. Task Intake and Scope Isolation"]
-        REQ["User Request"] --> SCOPE["Scope Boundary Definition\n(Allowed Paths, Acceptance Criteria)"]
+        REQ["User Request"] --> PRIOR["Check Prior Intent\n(git log -n 5 -p, Design & Decision Log)"]
+        PRIOR --> SCOPE["Scope Boundary Definition\n(Allowed Paths, Acceptance Criteria)"]
         SCOPE --> ISOLATE["Worktree Isolation\n(Dedicated Git Worktree per Feature)"]
     end
 
-    subgraph T3_ORCHESTRATION["2. T3 Code Orchestration and Routing"]
-        ISOLATE --> ORCH["T3 Code Workstation Coordinator"]
+    subgraph ORCHESTRATION["2. Orchestration and Role-Based Routing"]
+        ISOLATE --> ORCH["Workstation Coordinator\n(Live Task List, Explicit Steering)"]
         ORCH --> CONCURRENCY{"Active Orchestrator Concurrency\n(Max 1 to 2 Concurrent Tasks)"}
         CONCURRENCY -->|"Queue"| QUEUE["Request Ledger / Task Queue"]
         CONCURRENCY -->|"Execute"| ROUTE["Skillset and Model Routing"]
-        
-        SKILLS["Pinned Skill Library and Core Discovery"] -.-> ROUTE
-        
-        ROUTE --> PROVIDERS{"Provider Allocation"}
-        PROVIDERS -->|"Routine Hydrogen"| GEMINI["Antigravity A1 / A2\nBalance eligible accounts"]
-        PROVIDERS -->|"Standard Code"| CODEX["OpenAI / Codex\nLuna xhigh minimum, Terra medium minimum"]
-        PROVIDERS -->|"Architecture"| CLAUDE["Anthropic / Claude\n(Opus / Sonnet 5.5)"]
-        PROVIDERS -->|"Frontier and Antigravity Spillover"| FRONTIER["Antigravity A3 / A4\nBalance eligible accounts, including Neon"]
+
+        SKILLS["183 Pinned Skills\n(52 Core / 131 On-Demand)"] -.-> ROUTE
+
+        ROUTE --> PROVIDERS{"Role-Based Pool Allocation"}
+        PROVIDERS -->|"Routine, Low Review & Automations"| WORKERS["Routine Worker Pool\n(Balanced Across Worker Accounts)"]
+        PROVIDERS -->|"Standard Code & Refactoring"| STANDARD["Standard Coding Pool\n(Quota-Aware; Reasoning Floors Enforced)"]
+        PROVIDERS -->|"Architecture (When Enabled)"| ARCH["Architecture Pool\n(Optional Deep-Reasoning Tier)"]
+        PROVIDERS -->|"Rate-Tolerant Background"| FREE["Public Free Fallback Pool\n(1 Active Run Global Slot)"]
+        PROVIDERS -->|"Frontier Review Only"| FRONTIER["Dedicated Frontier Review Pool\n(Review-Only Accounts)"]
     end
 
     subgraph IMPLEMENTATION["3. Implementation and Pre-Flight Gate"]
-        GEMINI --> WORK["Code Implementation and Local Edits"]
-        CODEX --> WORK
-        CLAUDE --> WORK
-        WORK --> PREFLIGHT{"Deterministic Pre-Flight Gate\n(CLI: test, lint, typecheck, build)"}
+        WORKERS --> WORK["Code Implementation and Local Edits"]
+        STANDARD --> WORK
+        ARCH --> WORK
+        FREE --> WORK
+        WORK --> PREFLIGHT{"Deterministic Pre-Flight Gate\n(test, lint, typecheck, build)"}
         PREFLIGHT -->|"Fail: Fix Locally"| WORK
         PREFLIGHT -->|"Pass"| FREEZE["Freeze Candidate Git Commit"]
     end
 
     subgraph VERIFICATION["4. Headless Verification and Delegated Review"]
-        FREEZE --> HEADLESS["Enforced Headless Playwright Runner\n(Zero Focus-Stealing Windows)"]
+        FREEZE --> HEADLESS["Enforced Headless Browser Runner\n(Paired Before/After Captures for UI)"]
         HEADLESS --> REVIEW_ROSTER{"Blast-Radius Risk Tier"}
-        
-        REVIEW_ROSTER -->|"Low (Docs, Copy, Small Fixes)"| REV_LOW["Author audit and scoped checks"]
-        REVIEW_ROSTER -->|"Medium (Shared UI, API)"| REV_MED["One independent review"]
-        REVIEW_ROSTER -->|"High (Auth, Schema, Security)"| REV_HIGH["One or two frontier review rounds"]
-        
-        REV_LOW --> PASS
+
+        REVIEW_ROSTER -->|"Low (<=50 lines & <=2 files)"| REV_LOW["Author Audit and Scoped Checks"]
+        REVIEW_ROSTER -->|"Medium (<=500 lines)"| REV_MED["One Independent Review"]
+        REVIEW_ROSTER -->|"High (Auth, Schema, Security, >500)"| REV_HIGH["1 to 2 Serial Blind Frontier Rounds"]
+
+        REV_LOW --> UI_GATE{"Visual or Copy Change?"}
         REV_MED --> BLIND["Blind Review Audit\n(Diff Snapshot, Criteria, Lens)"]
         REV_HIGH --> BLIND
-        
+
         BLIND --> RECONCILE{"Reconciliation Ledger\n(Clean Verdict or Open Issues)"}
-        RECONCILE -->|"Clean Round 1: Early Exit"| PASS["Approved Revision"]
+        RECONCILE -->|"Clean Round 1: Early Exit"| UI_GATE
         RECONCILE -->|"Valid Findings (Max 2 Rounds)"| WORK
         RECONCILE -->|"Disagreement at Cap (Round 2)"| HUMAN_GATE["Escalate to Human with Ledger"]
+        UI_GATE -->|"Yes"| SIGN_OFF["User Visual Sign-Off"]
+        UI_GATE -->|"No"| PASS["Approved Revision"]
+        SIGN_OFF --> PASS
     end
 
-    subgraph RELEASE["5. Release Boundary and Thread Lifecycle"]
+    subgraph RELEASE["5. Release Boundary and Hygiene"]
         PASS --> RECEIPT["Generate Verifiable Release Receipt\n(Commit Hashes, Scope, Check Results)"]
         RECEIPT --> MERGE["Merge or Publish to Base Ref"]
         MERGE --> SYNC["Remote Parity Verification\n(Sync to Repository Main)"]
-        SYNC --> RETIRE["Task-Bounded Thread Retirement\n(Durable Handoff, Fresh Session)"]
+        SYNC --> HANDOFF["Chat Summary Only\n(No One-Off Logs or Unrequested Docs)"]
+        HANDOFF --> RETIRE["Task-Bounded Thread Retirement\n(Durable Handoff, Fresh Session)"]
     end
